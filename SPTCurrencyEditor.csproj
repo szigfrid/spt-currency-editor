@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <AssemblyName>SPTCurrencyEditor</AssemblyName>
+        <RootNamespace>SPTCurrencyEditor</RootNamespace>
+        <Version>1.0.0</Version>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+        <!-- Path to the SPT install's server folder (contains SPTarkov.Server.Core.dll) -->
+        <SptServerPath Condition="'$(SptServerPath)' == ''">C:\SPT\SPT_Runtime</SptServerPath>
+        <ModFolderName>SPTCurrencyEditor</ModFolderName>
+        <!-- Set to true (dotnet build -p:DeployToSpt=true) to copy the built mod into user\mods -->
+        <DeployToSpt Condition="'$(DeployToSpt)' == ''">false</DeployToSpt>
+    </PropertyGroup>
+
+    <!-- SPT assemblies are provided by the server at runtime, never copy them into the mod folder -->
+    <ItemGroup>
+        <Reference Include="SPTarkov.Server.Core">
+            <HintPath>$(SptServerPath)\SPTarkov.Server.Core.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="SPTarkov.DI">
+            <HintPath>$(SptServerPath)\SPTarkov.DI.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="SPTarkov.Common">
+            <HintPath>$(SptServerPath)\SPTarkov.Common.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="SemanticVersioning">
+            <HintPath>$(SptServerPath)\SemanticVersioning.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="config\config.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="PackageMod" AfterTargets="Build">
+        <PropertyGroup>
+            <DistModDir>$(MSBuildProjectDirectory)\dist\SPT\SPT_Runtime\user\mods\$(ModFolderName)</DistModDir>
+        </PropertyGroup>
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(DistModDir)" />
+        <Copy SourceFiles="$(MSBuildProjectDirectory)\config\config.json" DestinationFolder="$(DistModDir)\config" />
+        <Message Importance="high" Text="Packaged mod to $(DistModDir)" />
+    </Target>
+
+    <Target Name="DeployMod" AfterTargets="PackageMod" Condition="'$(DeployToSpt)' == 'true'">
+        <PropertyGroup>
+            <SptModDir>$(SptServerPath)\user\mods\$(ModFolderName)</SptModDir>
+        </PropertyGroup>
+        <Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(SptModDir)" />
+        <!-- Keep an existing user config, only seed it on first deploy -->
+        <Copy SourceFiles="$(MSBuildProjectDirectory)\config\config.json" DestinationFolder="$(SptModDir)\config"
+              Condition="!Exists('$(SptModDir)\config\config.json')" />
+        <Message Importance="high" Text="Deployed mod to $(SptModDir)" />
+    </Target>
+
+</Project>
