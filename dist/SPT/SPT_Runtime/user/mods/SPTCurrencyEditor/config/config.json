@@ -1,8 +1,0 @@
-{
-    "enabled": true,
-    "applyOnServerStart": true,
-    "mode": "set",
-    "amount": 100000,
-    "profileIds": [],
-    "chatCommandEnabled": true
-}
